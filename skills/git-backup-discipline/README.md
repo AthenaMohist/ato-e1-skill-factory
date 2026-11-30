@@ -53,6 +53,14 @@ while still printing "backup verified" (gap type 6 was only caught by the
 passive audit). The skill's own `BACKUP.*` artifacts are excluded; a
 `BACKUP_ALLOW_DIRTY=1` override pushes with a WARN and always records the gap.
 
+v1.3.1: the UNPUSHED-BRANCH check moved into `backup.sh` itself (previously it
+lived only in the audit script, so the entrypoint could print "backup verified"
+while side-branch commits stayed unbacked), and both pre-push checks now report
+into one combined gate — a blocked run always records the COMPLETE gap set
+(dirty worktree AND unpushed side branches together), instead of the first
+check exiting before the second one ran. All `ls-remote` calls in `backup.sh`
+are bounded with `timeout 30` so a hung network cannot wedge a cron backup.
+
 v1.3.0: new gap type UNPUSHED-BRANCH — the audit previously verified only the
 *current* branch against the remote; commits on local side branches (fix/,
 feature/) were invisible and silently unbacked until a checkout made them
