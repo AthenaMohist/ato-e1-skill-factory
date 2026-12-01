@@ -91,8 +91,28 @@ manifest_checks() { # $1 = repo path
     local LV_EPOCH=$(iso_to_epoch "$LV")
     if [ "$LV_EPOCH" -le 0 ]; then
       gap UNPARSEABLE-VERIFIED "$1" "last=$LV"
-    elif [ $((NOW - LV_EPOCH)) -gt $((7*86400)) ]; then
-      gap STALE-VERIFIED "$1" "last=$LV"
+    else
+      local CAD=$(sed -n 's/^cadence:[[:space:]]*//p' "$1/BACKUP.manifest.yml" 2>/dev/null | head -1)
+      CAD=${CAD%\"}; CAD=${CAD%\'}; CAD=${CAD%\"}; CAD=${CAD#\'}
+      # Honor the manifest-declared cadence instead of a hardcoded window.
+      #   daily      -> LV must be < 1 day old
+      #   weekly (or unset/unknown) -> < 7 days old (documented default)
+      #   per-commit -> any commit newer than LV is unverified, regardless of age
+      #                (also bound LV to 1 day so a commitless repo still cycles)
+      local LIMIT=$((7*86400))
+      case "$CAD" in
+        daily) LIMIT=86400 ;;
+        per-commit)
+          LIMIT=86400
+          local LAST_COMMIT_EPOCH=$(git -C "$1" log -1 --format=%ct 2>/dev/null || echo 0)
+          if [ "$LAST_COMMIT_EPOCH" -gt 0 ] && [ "$LAST_COMMIT_EPOCH" -gt "$LV_EPOCH" ]; then
+            gap UNVERIFIED-COMMIT "$1" "last=$LV last_commit=$(date -u -d "@$LAST_COMMIT_EPOCH" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo "$LAST_COMMIT_EPOCH")"
+          fi
+          ;;
+      esac
+      if [ $((NOW - LV_EPOCH)) -gt "$LIMIT" ]; then
+        gap STALE-VERIFIED "$1" "last=$LV cadence=${CAD:-unset}"
+      fi
     fi
   fi
 }

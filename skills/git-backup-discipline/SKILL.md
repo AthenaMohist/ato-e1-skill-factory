@@ -66,7 +66,7 @@ bash scripts/audit.sh /path/to/repos-dir --json     # machine-readable JSON to s
 
 The audit:
 1. Finds every git repo under the directory.
-2. Flags repos with: no manifest / unpushed commits / HEAD ≠ remote SHA / stale `last_verified` beyond cadence.
+2. Flags repos with: no manifest / unpushed commits / HEAD ≠ remote SHA / stale `last_verified` beyond the manifest-declared cadence (daily/weekly/per-commit).
 3. Regenerates `BACKUP.gaps` with one line per gap, exits non-zero if any gap exists (fail-closed: your pipeline should stop, not shrug).
 
 ## Example Session
