@@ -350,3 +350,7 @@
 ## 2026-12-01 (tick52)
 - SkillsMP recheck: API + listing both 403 (CF wall persists); skipped, retry next tick (per weekly-window policy).
 - git-backup-discipline v1.3.2 released (db761ca): audit.sh now honors the manifest-declared cadence instead of a hardcoded 7-day window — daily tightened to 24h, new gap type UNVERIFIED-COMMIT for per-commit repos (commit newer than last_verified flagged regardless of LV age), STALE-VERIFIED detail now carries cadence. 5-scenario fixture regression green (daily ok/stale, weekly ok/stale, per-commit fresh commit).
+
+## 2026-12-02 (tick53)
+- SkillsMP recheck: API + homepage both 403 CF challenge; skipped, carried per weekly-window policy.
+- git-backup-discipline v1.3.3 released (6507290): audit side-branch ls-remote probes were unbounded and swallowed transport failures — a network/auth blip was misreported as "branch not on remote" (user pushes an existing branch while the real cause stays hidden). Probes now timeout-bounded (30s, mirroring v1.0.8) and a failed probe reports REMOTE-UNREACHABLE with the git error, same semantics as the current-branch check. Repro'd first with a git shim (side probe exit 128 + stderr -> old code printed "not on remote"); 5-scenario regression green: transient failure -> REMOTE-UNREACHABLE with err / real absence -> UNPUSHED-BRANCH / all pushed -> clean (no false gaps) / divergent side -> UNPUSHED-BRANCH with SHAs / --json valid. RELEASING privacy scan clean. HEAD==origin/main verified.
