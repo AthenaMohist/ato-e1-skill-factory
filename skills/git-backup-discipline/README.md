@@ -61,7 +61,7 @@ into one combined gate — a blocked run always records the COMPLETE gap set
 check exiting before the second one ran. All `ls-remote` calls in `backup.sh`
 are bounded with `timeout 30` so a hung network cannot wedge a cron backup.
 
-v1.3.2: bug fix in the audit's side-branch check — a per-branch `ls-remote`
+v1.3.3: bug fix in the audit's side-branch check — a per-branch `ls-remote`
 probe that failed to reach the remote (transport/auth error, or timeout) was
 silently swallowed and misreported as "branch not on remote", sending the user
 pushing a branch that already exists while the real cause (network outage,
