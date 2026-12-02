@@ -171,8 +171,22 @@ while IFS= read -r -d '' repo; do
     [ "$sb" = "HEAD" ] && continue
     LOCAL_SHA=$(git -C "$repo" rev-parse "refs/heads/$sb" 2>/dev/null || echo "")
     [ -n "$LOCAL_SHA" ] || continue
-    RS_SHA=$(git -C "$repo" ls-remote "$VERIFY_URL" -h "refs/heads/$sb" 2>/dev/null | cut -f1)
-    if [ -z "$RS_SHA" ]; then
+    RS_ERR=""
+    if command -v timeout >/dev/null 2>&1; then
+      RS_SHA=$(timeout 30 git -C "$repo" ls-remote "$VERIFY_URL" -h "refs/heads/$sb" 2>"$ROOT/.audit-ls-remote.err" | cut -f1)
+    else
+      RS_SHA=$(git -C "$repo" ls-remote "$VERIFY_URL" -h "refs/heads/$sb" 2>"$ROOT/.audit-ls-remote.err" | cut -f1)
+    fi
+    RS_RC=$?
+    # a side-branch probe that fails to REACH the remote (transport/auth error or
+    # timeout) must not be misreported as "branch not on remote" — that would
+    # send the user pushing a branch that already exists while the real cause
+    # (network outage, expired credentials) stays hidden. Report it as
+    # REMOTE-UNREACHABLE, same semantics as the current-branch check above.
+    if [ $RS_RC -ne 0 ] && [ -s "$ROOT/.audit-ls-remote.err" ]; then
+      RS_ERR=$(head -c 200 "$ROOT/.audit-ls-remote.err" | tr '\n' ' ')
+      gap REMOTE-UNREACHABLE "$repo" "branch=$sb url=$VERIFY_URL err=$RS_ERR"
+    elif [ -z "$RS_SHA" ]; then
       gap UNPUSHED-BRANCH "$repo" "branch=$sb (not on remote)"
     elif [ "$RS_SHA" != "$LOCAL_SHA" ]; then
       gap UNPUSHED-BRANCH "$repo" "branch=$sb local=${LOCAL_SHA:0:7} remote=${RS_SHA:0:7}"
