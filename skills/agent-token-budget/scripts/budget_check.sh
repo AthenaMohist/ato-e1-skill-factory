@@ -18,8 +18,15 @@ IN_CAP=$(get input_ceiling)
 OUT_CAP=$(get output_ceiling)
 DAY_CAP=$(get ceiling)
 ON_BREACH=$(get on_breach)
-ML=$(get meter_log)
-[ -n "$ML" ] && METER_LOG="$ML"   # config wins only if present; CLI arg / default kept otherwise
+# Log path resolution must match the writers (log_usage.sh / rotate_meter.sh):
+# CLI arg > env > config `meter_log` > TOKENS.log. Config must NOT override an
+# explicit CLI arg (or env): the caller passed that path deliberately — usually
+# a test or an alternate log — and config silently stealing it made the checker
+# read a different file than was asked for, reporting a clean (rc=0) day off
+# the wrong log. Reversed in v1.12.1; mirrors v1.9.0's writer/reader fix.
+if [ "${2:-}" = "" ] && [ -z "${TOKENS_METER_LOG:-}" ]; then
+  ML=$(get meter_log); [ -n "$ML" ] && METER_LOG="$ML"
+fi
 
 ERR=0
 for v in "$IN_CAP" "$OUT_CAP" "$DAY_CAP"; do
