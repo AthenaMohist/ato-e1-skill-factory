@@ -4,7 +4,7 @@
 set -u
 
 BUDGET_FILE="${1:-TOKENS.budget.yml}"
-METER_LOG="${2:-TOKENS.log}"
+METER_LOG="${2:-${TOKENS_METER_LOG:-TOKENS.log}}"
 
 if [ ! -f "$BUDGET_FILE" ]; then
   echo "ERROR: no $BUDGET_FILE found — an unmetered agent is an incident waiting for the bill." >&2
