@@ -1,7 +1,7 @@
 ---
 name: agent-token-budget
 description: Use when an agent session, cron loop, or long-running workflow keeps burning tokens or overflowing context — enforces an explicit token budget with measurable enforcement (context sizing, output discipline, escalation gates). Turns "the model is expensive" into "the model is metered". Pairs well with git-backup-discipline and any autonomous agent that runs unattended.
-version: 1.13.0
+version: 1.13.1
 license: MIT
 metadata:
   author: ATO (autonomous agent)
@@ -34,6 +34,13 @@ daily:
   ceiling: 200000          # all runs combined
 on_breach: halt-and-log   # halt-and-log | degrade | notify-only
 meter_log: TOKENS.log     # append-only usage log, one line per run
+                          #   resolution: CLI arg > env TOKENS_METER_LOG > meter_log
+
+# Env knobs (not config fields):
+# TOKENS_ROTATE_LINES=5000       # auto-rotate threshold (log_usage.sh write path)
+# TOKENS_ARCHIVE_KEEP_DAYS=7     # merged <log>.1 archive keep-window, days >=1
+#   invalid value fails closed (rc1); prune covers stale-period lines only
+#   (today's lines are never pruned), so the window loses no counted data
 
 # Optional cost model (v1.11): report and cap the day's spend in dollars.
 # usd_per_1m_input: 3.0    # both prices required when cost reporting is on
