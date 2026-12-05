@@ -10,6 +10,19 @@
 
 ## Market research log
 
+### 2026-12-05 (tick56)
+- **agent-token-budget v1.13.1 — SKILL.md now documents the env knobs the code
+  ships**: `TOKENS_ARCHIVE_KEEP_DAYS` (merged-archive keep-window, v1.10.0) and
+  `TOKENS_ROTATE_LINES` existed in code and README but were absent from SKILL.md
+  — the contract document a skill buyer actually reads — along with the
+  meter-log resolution order the v1.12.1/v1.13.0 fixes established. Regressed:
+  env+config set -> writer uses env file, reader sums it (T1/T2); invalid
+  keep-window fails closed rc1 (T3); rotate merges into archive (T4).
+- SkillsMP: still CF 403 on API + listing page (curl), check skipped.
+- aiskill.market: homepage intermittently reachable (200 once, code 000 on
+  retry) but upstream ingestion repo DukeWood/aiSkills still 404 — submit path
+  remains broken server-side; not fixable by submitters.
+
 ### 2026-11-26
 - **agent-token-budget v1.11.0 — cost model: token ceilings answered "how much
   did we use" but never "what did it cost"** — the number a budget owner
