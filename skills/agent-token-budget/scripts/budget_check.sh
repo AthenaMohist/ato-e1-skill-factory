@@ -73,8 +73,13 @@ for LOGF in "$METER_LOG" "$METER_LOG.1"; do
   STATS=$(grep "^$TODAY" "$LOGF" | awk -v ic="$IN_CAP" -v oc="$OUT_CAP" '
     {
       rid=$2; lin=$3; lout=$4
-      if (lin !~ /^[0-9]+$/ || lout !~ /^[0-9]+$/) {
-        printf "BREACH: run %s meter line corrupt (input=%s output=%s must be numeric) — an unreadable meter line hides real usage\n", rid, lin, lout > "/dev/stderr"
+      # Numeric-looking but beyond 2^53 (double integer-precision limit) is
+      # corrupt too: awk coerces the string to a double that silently rounds
+      # (and printf "%d" of the sum truncates — on mawk a ~1.8e19 sum once
+      # displayed as a plausible five-digit total), so an honest report needs
+      # the magnitude check here, not just the numeric-shape check.
+      if (lin !~ /^[0-9]+$/ || lout !~ /^[0-9]+$/ || lin+0 > 9007199254740992 || lout+0 > 9007199254740992) {
+        printf "BREACH: run %s meter line corrupt (input=%s output=%s must be numeric and <= 2^53) — an unreadable meter line hides real usage\n", rid, lin, lout > "/dev/stderr"
         bad++
       } else {
         tin += lin; tout += lout
